@@ -1,0 +1,26 @@
+name: Verify Night City
+description: Check a downloaded SVG against the job digest and Night City rendering contract.
+inputs:
+  path:
+    description: Path to the downloaded SVG.
+    required: true
+  sha256:
+    description: Expected lowercase SHA-256 digest from the generation job.
+    required: true
+  username:
+    description: Expected GitHub username.
+    default: ${{ github.repository_owner }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CITY_PATH: ${{ inputs.path }}
+        CITY_SHA256: ${{ inputs.sha256 }}
+        CITY_USER: ${{ inputs.username }}
+      run: |
+        set -euo pipefail
+        [[ -f "$CITY_PATH" && ! -L "$CITY_PATH" && "$CITY_SHA256" =~ ^[0-9a-f]{64}$ ]]
+        [[ "$(sha256sum < "$CITY_PATH" | cut -d ' ' -f 1)" == "$CITY_SHA256" ]]
+        python3 -I "$GITHUB_ACTION_PATH/../night_city/validate.py" "$CITY_PATH" "$CITY_USER"
+        echo 'Validated Night City V3.'

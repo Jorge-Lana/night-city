@@ -1,0 +1,28 @@
+name: Night City tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Run offline unit tests
+        run: python3 -B -m unittest discover -s tests -v
+      - name: Generate a live calendar on the default branch
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        id: city
+        uses: ./
+      - name: Verify the live output
+        if: steps.city.outcome == 'success'
+        uses: ./verify
+        with:
+          path: ${{ steps.city.outputs.path }}
+          sha256: ${{ steps.city.outputs.sha256 }}

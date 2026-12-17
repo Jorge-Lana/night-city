@@ -1,0 +1,39 @@
+name: Night City
+description: Render an animated isometric map of 52 GitHub contribution weeks as a self-contained SVG.
+author: Jorge-Lana
+branding:
+  icon: moon
+  color: blue
+inputs:
+  username:
+    description: GitHub user whose contribution calendar should be queried.
+    default: ${{ github.repository_owner }}
+  theme:
+    description: Choose midnight, aurora or sunset.
+    default: midnight
+  token:
+    description: GitHub token with read access to the public contribution calendar.
+    default: ${{ github.token }}
+outputs:
+  path:
+    description: Absolute path to the validated SVG on this runner.
+    value: ${{ steps.generate.outputs.path }}
+  sha256:
+    description: SHA-256 digest of the SVG bytes.
+    value: ${{ steps.generate.outputs.sha256 }}
+runs:
+  using: composite
+  steps:
+    - id: generate
+      shell: bash
+      env:
+        NIGHT_CITY_USERNAME: ${{ inputs.username }}
+        NIGHT_CITY_THEME: ${{ inputs.theme }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        set -euo pipefail
+        file="$(mktemp -d "$RUNNER_TEMP/night-city.XXXXXXXX")/gitworld.svg"
+        cd "$GITHUB_ACTION_PATH"
+        python3 -EsB -m night_city --username="$NIGHT_CITY_USERNAME" --theme="$NIGHT_CITY_THEME" --output="$file"
+        echo "path=$file" >> "$GITHUB_OUTPUT"
+        echo "sha256=$(sha256sum "$file" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
